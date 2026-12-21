@@ -246,6 +246,7 @@
     pines: [],
     village: [],
     lamps: [],
+    fairyLights: [],
     U: 1,
   };
 
@@ -314,22 +315,23 @@
       scene.pines.push({ x: x, h: h, w: h * rand(0.35, 0.5) });
     }
 
-    // 远处村落（左右两片屋舍 + 亮灯窗户 + 路灯）
+    // 远处村落（两排屋舍 + 亮灯窗户 + 灯串 + 路灯 + 零散灯火）
     const U = Math.min(W, H);
     scene.U = U;
     scene.village = [];
     scene.lamps = [];
+    scene.fairyLights = [];
 
-    const addHouse = (x, size, tower) => {
+    const addHouse = (x, size, tower, dim) => {
       const w = size;
       const h = tower ? w * rand(2.0, 2.6) : w * rand(0.55, 0.85);
       const roofH = tower ? w * rand(0.9, 1.2) : w * rand(0.35, 0.55);
-      const cols = tower ? 1 : (w > U * 0.042 ? 3 : 2);
-      const rows = tower ? (Math.random() < 0.6 ? 2 : 1) : (h > U * 0.034 ? 2 : 1);
+      const cols = tower ? 1 : Math.max(2, Math.round(w / (U * 0.018)));
+      const rows = tower ? (Math.random() < 0.6 ? 2 : 1) : (h > U * 0.03 ? 2 : 1);
 
       const wins = [];
-      const padX = w * 0.18;
-      const padY = h * 0.22;
+      const padX = w * 0.15;
+      const padY = h * 0.18;
       const cw = (w - padX * 2) / cols;
       const ch = (h - padY * 2) / rows;
       for (let r = 0; r < rows; r++) {
@@ -337,9 +339,10 @@
           wins.push({
             x: -w / 2 + padX + cw * (c2 + 0.5),
             y: -h + padY + ch * (r + 0.5),
-            w: Math.min(cw * 0.56, h * 0.2),
-            h: Math.min(ch * 0.56, h * 0.24),
-            lit: Math.random() < 0.7,
+            w: Math.min(cw * 0.62, h * 0.22),
+            h: Math.min(ch * 0.62, h * 0.26),
+            lit: Math.random() < 0.86,
+            warm: Math.random() < 0.5 ? 0 : 1,
             phase: rand(0, Math.PI * 2),
             speed: rand(0.5, 2.0),
           });
@@ -355,34 +358,57 @@
         wins: wins,
         snow: Math.random() < 0.65,
         chimney: !tower && Math.random() < 0.5,
-        fairy: !tower && Math.random() < 0.3,
+        fairy: !tower && Math.random() < 0.42,
+        dim: dim,
         phase: rand(0, Math.PI * 2),
         speed: rand(0.6, 2.0),
       });
     };
 
+    // 后排：横贯整条地平线的矮小屋舍
+    for (let i = 0; i < 26; i++) {
+      const x = rand(0, W);
+      const tower = Math.random() < 0.1;
+      const size = tower ? U * rand(0.020, 0.024) : U * rand(0.020, 0.034);
+      addHouse(x, size, tower, true);
+    }
+
+    // 前排：左右两侧密集村落（更大更亮）
     const clusters = [
-      { x0: W * 0.02, x1: W * 0.28, n: 9 },
-      { x0: W * 0.72, x1: W * 0.98, n: 9 },
+      { x0: W * 0.015, x1: W * 0.30, n: 18 },
+      { x0: W * 0.70, x1: W * 0.985, n: 18 },
     ];
     for (let ci = 0; ci < clusters.length; ci++) {
       const cl = clusters[ci];
       for (let i = 0; i < cl.n; i++) {
         const x = rand(cl.x0, cl.x1);
-        const tower = i === 0 ? Math.random() < 0.7 : Math.random() < 0.08;
-        const size = tower ? U * rand(0.026, 0.032) : U * rand(0.026, 0.052);
-        addHouse(x, size, tower);
+        const tower = i === 0 ? Math.random() < 0.8 : Math.random() < 0.1;
+        const size = tower ? U * rand(0.028, 0.034) : U * rand(0.028, 0.055);
+        addHouse(x, size, tower, false);
       }
     }
 
-    for (let i = 0; i < 10; i++) {
+    // 路灯（两侧各一排）
+    for (let i = 0; i < 16; i++) {
       const left = i % 2 === 0;
-      const x = left ? rand(W * 0.03, W * 0.26) : rand(W * 0.74, W * 0.97);
+      const x = left ? rand(W * 0.02, W * 0.28) : rand(W * 0.72, W * 0.98);
       scene.lamps.push({
         x: x,
-        h: U * rand(0.030, 0.050),
+        h: U * rand(0.032, 0.052),
         phase: rand(0, Math.PI * 2),
         speed: rand(0.8, 2.2),
+      });
+    }
+
+    // 远处零散灯火（横贯地平线的小亮点）
+    for (let i = 0; i < 90; i++) {
+      scene.fairyLights.push({
+        x: rand(0, W),
+        y: scene.horizonY - rand(0, H * 0.035),
+        r: rand(0.7, 1.7) * (U / 500),
+        warm: Math.random(),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.6, 2.4),
       });
     }
   }
@@ -513,6 +539,21 @@
     ctx.save();
     ctx.translate(-par.x * 14, -par.y * 4);
 
+    // 村落暖光氛围（两片村子上方的暖色烟霭）
+    const hazeR = W * 0.30;
+    for (let ci = 0; ci < 2; ci++) {
+      const hx = ci === 0 ? W * 0.15 : W * 0.85;
+      const hy = scene.horizonY - H * 0.01;
+      const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hazeR);
+      hg.addColorStop(0, 'rgba(255, 185, 105, 0.16)');
+      hg.addColorStop(0.5, 'rgba(255, 175, 95, 0.06)');
+      hg.addColorStop(1, 'rgba(255, 175, 95, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hx, hy, hazeR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // 房屋
     for (let i = 0; i < scene.village.length; i++) {
       const h = scene.village[i];
@@ -522,11 +563,11 @@
       ctx.translate(h.x, baseY);
 
       // 墙体
-      ctx.fillStyle = '#08131f';
+      ctx.fillStyle = h.dim ? '#0a1725' : '#08131f';
       ctx.fillRect(-w / 2, -hh, w, hh);
 
       // 屋顶
-      ctx.fillStyle = '#0b1a2b';
+      ctx.fillStyle = h.dim ? '#0d1c2e' : '#0b1a2b';
       ctx.beginPath();
       ctx.moveTo(-w * 0.64, -hh);
       ctx.lineTo(0, -hh - roofH);
@@ -588,17 +629,17 @@
         const y = win.y - win.h / 2;
 
         // 窗光晕
-        const gr = Math.max(win.w, win.h) * 2.4;
-        ctx.globalAlpha = 0.5 * tw;
+        const gr = Math.max(win.w, win.h) * 3.0;
+        ctx.globalAlpha = (h.dim ? 0.3 : 0.62) * tw;
         ctx.drawImage(SPRITES[C_GOLD], win.x - gr, win.y - gr, gr * 2, gr * 2);
 
         // 窗户
-        ctx.globalAlpha = 0.92;
-        ctx.fillStyle = 'rgba(255, 214, 130, 1)';
+        ctx.globalAlpha = (h.dim ? 0.6 : 0.96) * (0.85 + 0.15 * tw);
+        ctx.fillStyle = win.warm ? 'rgba(255, 190, 110, 1)' : 'rgba(255, 226, 148, 1)';
         ctx.fillRect(x, y, win.w, win.h);
 
         // 窗框
-        ctx.globalAlpha = 0.4;
+        ctx.globalAlpha = 0.35;
         ctx.fillStyle = '#3a2a16';
         ctx.fillRect(win.x - win.w * 0.06, y, win.w * 0.12, win.h);
         ctx.fillRect(x, win.y - win.h * 0.06, win.w, win.h * 0.12);
@@ -622,9 +663,9 @@
       ctx.stroke();
 
       // 雪地光斑
-      const pg = U * 0.03;
+      const pg = U * 0.036;
       const g = ctx.createRadialGradient(lp.x, gy + 1, 0, lp.x, gy + 1, pg);
-      g.addColorStop(0, 'rgba(255, 205, 125, 0.24)');
+      g.addColorStop(0, 'rgba(255, 205, 125, 0.3)');
       g.addColorStop(1, 'rgba(255, 205, 125, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -632,7 +673,7 @@
       ctx.fill();
 
       // 灯泡光晕
-      const gr = U * 0.016 * (0.85 + 0.3 * tw);
+      const gr = U * 0.019 * (0.85 + 0.3 * tw);
       ctx.globalAlpha = 0.75 + 0.25 * tw;
       ctx.drawImage(SPRITES[C_CREAM], lp.x - gr, gy - lp.h - gr, gr * 2, gr * 2);
 
@@ -643,6 +684,24 @@
       ctx.arc(lp.x, gy - lp.h, Math.max(1.1, U * 0.0035), 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // 远处零散灯火
+    for (let i = 0; i < scene.fairyLights.length; i++) {
+      const fl = scene.fairyLights[i];
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * fl.speed + fl.phase));
+      ctx.globalAlpha = 0.5 * tw + 0.25;
+      ctx.fillStyle = fl.warm < 0.5 ? '#ffd98a' : '#ffc06e';
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, Math.max(0.8, fl.r), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (fl.r > 1.2) {
+        const gr = fl.r * 5;
+        ctx.globalAlpha = 0.3 * tw;
+        ctx.drawImage(SPRITES[C_CREAM], fl.x - gr, fl.y - gr, gr * 2, gr * 2);
+      }
+    }
+    ctx.globalAlpha = 1;
 
     ctx.restore();
   }
