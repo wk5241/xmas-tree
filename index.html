@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#030b18" />
+<title>🎄 圣诞树 · 烟花之夜</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 30%, #0e2740 0%, #061120 55%, #030b18 100%);
+    font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #ffe9c4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wrap {
+    text-align: center;
+    padding: 24px;
+    width: 100%;
+    max-width: 420px;
+  }
+  h1 {
+    font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(22px, 6vw, 34px);
+    letter-spacing: 0.14em;
+    margin-bottom: 8px;
+    text-shadow: 0 0 18px rgba(255, 200, 120, 0.55);
+  }
+  p.sub {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 28px;
+  }
+  .card {
+    display: block;
+    margin: 12px 0;
+    padding: 18px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 210, 130, 0.4);
+    background: rgba(12, 28, 48, 0.55);
+    color: #ffe9c4;
+    text-decoration: none;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .card small {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.05em;
+  }
+  .card:active {
+    transform: scale(0.97);
+    background: rgba(60, 45, 25, 0.65);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Merry Christmas</h1>
+    <p class="sub">金色粒子圣诞树 · 烟花之夜</p>
+    <a class="card" href="fireworks-tree.html">🖥 电脑版<small>拖拽旋转 · 滚轮缩放 · 鼠标视差 · 点击树许愿</small></a>
+    <a class="card" href="fireworks-tree-mobile.html">📱 手机版<small>触屏操作 · 双指缩放 · 底部按钮 · 全屏</small></a>
+  </div>
+  <script>
+    // 自动跳转：手机设备进入手机版，电脑设备进入桌面版
+    (function () {
+      var ua = navigator.userAgent || '';
+      var isMobile = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|WeiBo/i.test(ua)
+        || Math.min(screen.width, screen.height) < 600;
+      location.replace(isMobile ? 'fireworks-tree-mobile.html' : 'fireworks-tree.html');
+    })();
+  </script>
+</body>
+</html>
